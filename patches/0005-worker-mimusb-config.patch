@@ -1,0 +1,26 @@
+diff --git a/backend/src/streaming/StreamWorkerHost.cpp b/backend/src/streaming/StreamWorkerHost.cpp
+index 5b284b3..a20960f 100644
+--- a/backend/src/streaming/StreamWorkerHost.cpp
++++ b/backend/src/streaming/StreamWorkerHost.cpp
+@@ -132,2 +132,10 @@ void StreamWorkerHost::prepare(const QJsonObject& config, QStringList& args,
+         if (!dscp.isEmpty()) withSettings[QStringLiteral("dscp")] = dscp;
++        // moonlight-web-mimusb: the board's mimusb.json, by the same trap: a worker
++        // started as SYSTEM or by the elevated task would look in its own profile.
++        QString mimusb = qEnvironmentVariable("MW_MIMUSB_CONFIG");
++        if (mimusb.isEmpty()) {
++            const QString file = settings.filePath();
++            mimusb = file.left(file.lastIndexOf(QLatin1Char('/')) + 1) + QStringLiteral("mimusb.json");
++        }
++        withSettings[QStringLiteral("mimusbConfig")] = mimusb;
+     }
+diff --git a/backend/src/streaming/worker/StreamWorkerMain.cpp b/backend/src/streaming/worker/StreamWorkerMain.cpp
+index 3e457a8..35652ea 100644
+--- a/backend/src/streaming/worker/StreamWorkerMain.cpp
++++ b/backend/src/streaming/worker/StreamWorkerMain.cpp
+@@ -617,2 +617,6 @@ int runStreamWorker(QCoreApplication& app)
+     if (!settingsFile.isEmpty()) AppSettings::setFileOverride(settingsFile);
++    // moonlight-web-mimusb: the server's mimusb.json, before a session reads it
++    // (input/MimUsbConfig.cpp takes MW_MIMUSB_CONFIG first).
++    const QString mimusbConfig = cfg[QStringLiteral("mimusbConfig")].toString();
++    if (!mimusbConfig.isEmpty()) qputenv("MW_MIMUSB_CONFIG", mimusbConfig.toLocal8Bit());
+     // The server's verbose mode, before the session builds its first

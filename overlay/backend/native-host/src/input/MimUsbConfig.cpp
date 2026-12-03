@@ -481,24 +481,34 @@ std::string mimUsbConfigPath()
     return base.empty() ? std::string() : base + "mimusb.json";
 }
 
-MimUsbConfig loadMimUsbConfig(std::string& error)
+MimUsbConfig loadMimUsbConfig(std::string& error, std::string& note)
 {
     MimUsbConfig config;
-    if (const char* off = std::getenv("MW_MIMUSB_DISABLE"); off && *off && *off != '0')
+    if (const char* off = std::getenv("MW_MIMUSB_DISABLE"); off && *off && *off != '0') {
+        note = "MW_MIMUSB_DISABLE is set; mimusb off";
         return config;
+    }
 
     const std::string path = mimUsbConfigPath();
-    if (path.empty()) return config;
+    if (path.empty()) {
+        note = "no folder for mimusb.json (MW_MIMUSB_CONFIG and the profile's folder are unset); mimusb off";
+        return config;
+    }
 
     std::ifstream file(path, std::ios::binary);
-    if (!file) return config; // no file: the add-on is simply off
+    if (!file) {
+        note = "mimusb.json not found at " + path + "; mimusb off";
+        return config;
+    }
 
     std::ostringstream text;
     text << file.rdbuf();
     if (!parseMimUsbConfig(text.str(), config, error)) {
         error = path + ": " + error;
         config = MimUsbConfig{};
+        return config;
     }
+    note = path + (config.active() ? "" : ": nothing enabled; mimusb off");
     return config;
 }
 

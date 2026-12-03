@@ -66,14 +66,22 @@ every stream. Changing `mimusb.json` takes a restart.
 `~/Library/Application Support/MoonlightWeb/MoonlightWeb`), or the path in
 `MW_MIMUSB_CONFIG`. `"enabled": false` turns the add-on off. (`MW_MIMUSB_DISABLE=1`
 exists too, but a stream worker is started by a scheduled task and never sees it.)
+
+The server works the path out, not the stream worker: the worker runs as SYSTEM (the launcher
+service) or as the elevated task on Windows, and its own profile holds no `mimusb.json`. The
+server, which runs as the user, takes `MW_MIMUSB_CONFIG` from its own environment, or the folder
+of the `settings.json` it reads, and passes the path in the worker's config line as
+`mimusbConfig`, the way upstream passes the keyboard settings; the worker sets
+`MW_MIMUSB_CONFIG` from it. So there is one file. Each stream logs what it read:
+`[mimusb] configuration: <path>`, or `mimusb.json not found at <path>; mimusb off`.
 See `mimusb.example.json`. No key has a default: `parseMimUsbConfig` refuses a file that leaves one out and names it, and `MimUsbInput.cpp` passes every value to libmimusb unchanged.
 
 Edited by hand; there is no UI.
 
 ## What is patched in upstream
 
-Five existing files, a few lines each. Four are patches (`patches/`, written with one line of
-context so a neighbouring upstream change does not stop them applying); the fifth gets one line
+Seven existing files, a few lines each. Six are patches (`patches/`, written with one line of
+context so a neighbouring upstream change does not stop them applying); the seventh gets one line
 appended by `tools/prepare.py`, so it has no hunk that can stop applying:
 
 | File | Change |
@@ -82,6 +90,8 @@ appended by `tools/prepare.py`, so it has no hunk that can stop applying:
 | `…/platform/windows/WindowsSession.cpp` | wrap the sink: `wrapWithMimUsb(...)` |
 | `…/platform/linux/LinuxSession.cpp` | the same |
 | `…/platform/macos/MacSession.mm` | the same |
+| `backend/src/streaming/StreamWorkerHost.cpp` | the config line carries `mimusbConfig`: the path of `mimusb.json` as the server sees it (see Configuration) |
+| `backend/src/streaming/worker/StreamWorkerMain.cpp` | the worker sets `MW_MIMUSB_CONFIG` from `mimusbConfig` before a session starts |
 | `backend/src/main.cpp` | `/api/update/check`: `self_update.supported` is false when the update checker found no installer for this platform (see below) |
 
 One more line is rewritten by `prepare.py` in CI: the update check's URL in

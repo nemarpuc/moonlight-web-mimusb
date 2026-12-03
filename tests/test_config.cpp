@@ -7,6 +7,7 @@
 #include "MimUsbKeymap.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -190,6 +191,19 @@ int main()
     parse("[]", false);
     parse(R"({"enabled": true, "discover_timeout_ms": 50, "devices": {}})", false);
     parse(R"({"enabled": true, "discover_timeout_ms": 50, "devices": [1]})", false);
+
+    // A missing file turns the add-on off and says where it looked.
+    {
+#if defined(_WIN32)
+        _putenv_s("MW_MIMUSB_CONFIG", "no-such-dir/mimusb.json");
+#else
+        setenv("MW_MIMUSB_CONFIG", "no-such-dir/mimusb.json", 1);
+#endif
+        std::string error, note;
+        const MimUsbConfig c = loadMimUsbConfig(error, note);
+        CHECK(!c.active() && error.empty());
+        CHECK(note == "mimusb.json not found at no-such-dir/mimusb.json; mimusb off");
+    }
 
     // Key map: positions, not characters.
     CHECK(vkToHidUsage('A', false) == 0x04);

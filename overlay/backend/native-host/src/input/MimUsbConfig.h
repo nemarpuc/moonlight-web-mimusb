@@ -141,6 +141,7 @@ std::string mimUsbConfigPath();
 
 /// Loads the file at mimUsbConfigPath(). A missing file is not an error: it
 /// returns a config with enabled == false, as does MW_MIMUSB_DISABLE=1.
-MimUsbConfig loadMimUsbConfig(std::string& error);
+/// @p note always says what was read, or why nothing was (for the log).
+MimUsbConfig loadMimUsbConfig(std::string& error, std::string& note);
 
 } // namespace mw::native::input

@@ -768,9 +768,10 @@ bool MimUsbInput::showsPointer() { return m_Os->showsPointer(); }
 
 std::unique_ptr<IInputSink> wrapWithMimUsb(std::unique_ptr<IInputSink> osSink, bool allowElevated)
 {
-    std::string error;
-    const MimUsbConfig config = loadMimUsbConfig(error);
+    std::string error, note;
+    const MimUsbConfig config = loadMimUsbConfig(error, note);
     if (!error.empty()) log::warning("[mimusb] configuration ignored: " + error);
+    else log::info("[mimusb] configuration: " + note);
     if (!config.active()) return osSink;
 
     auto wrapped = std::make_unique<MimUsbInput>(std::move(osSink), config);

@@ -99,7 +99,9 @@ Moonlight-Web itself has no settings page for this.
 | Linux | `~/.local/share/MoonlightWeb/MoonlightWeb` |
 | macOS | `~/Library/Application Support/MoonlightWeb/MoonlightWeb` |
 
-`MW_MIMUSB_CONFIG=<path>` points elsewhere. To use the OS input again without
+`MW_MIMUSB_CONFIG=<path>` (in MoonlightWeb's own environment) points elsewhere. The stream
+worker, which may run as SYSTEM, reads the file MoonlightWeb tells it about, so there is one copy
+in your own folder. To use the OS input again without
 uninstalling, set `"enabled": false` and restart. With no board connected, input
 goes through the OS on its own, and moves to the board within 5 seconds of it
 answering.
@@ -123,7 +125,8 @@ testing; a device you hand to others needs IDs of its own — never copy another
 
 ## Troubleshooting
 
-- **Nothing reaches the target.** The log says whether the board opened; check
+- **Nothing reaches the target.** The worker log (`moonlightweb-worker-*.log`) says which
+  `mimusb.json` it read (`[mimusb] configuration: ...`, or `not found at ...`) and whether the board opened; check
   `port` (`auto` finds the first board) and that the serial port is yours:
   Linux needs the `dialout` (Debian, Ubuntu) or `uucp` (Arch) group, then sign in again.
 - **The first 5 seconds after plugging the board** still use the OS input; this is by design.
